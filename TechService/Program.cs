@@ -11,14 +11,26 @@ internal static class Program
         using var ctx = new TechServiceDbContext();
         //ctx.Database.Migrate();
         //DatabaseSeeder.Seed(ctx);
-        UnfinishedRepairOrders(ctx);
+        RepairStoryForLenovoThinkPadT480(ctx);
     }
-        //.Include() зарежда предватиелно посочените данни с оригиналните данни.
+       
     static void EveryClientAndDevice(TechServiceDbContext ctx)
     {
         var customers = ctx.Customers
-            .Include(customer => customer.Devices)
             .OrderBy(customer => customer.Name)
+            .Select(customer => new
+            {
+                customer.Name,
+                customer.Phone,
+                Devices = customer.Devices
+                    .Select(device => new
+                    {
+                        device.Brand,
+                        device.Model,
+                        device.SerialNumber
+                    })
+                    .ToList()
+            })
             .ToList();
 
         foreach (var customer in customers)
@@ -42,9 +54,15 @@ internal static class Program
     {
         var repairOrders = ctx.RepairOrders
             .Where(repairOrder => !repairOrder.IsCompleted)
-            .Include(repairOrder => repairOrder.Device)
-                .ThenInclude(device => device.Customer)
             .OrderBy(repairOrder => repairOrder.CreatedOn)
+            .Select(repairOrder => new
+            {
+                ClientName = repairOrder.Device.Customer.Name,
+                DeviceBrand = repairOrder.Device.Brand,
+                DeviceModel = repairOrder.Device.Model,
+                repairOrder.ReportedProblem,
+                repairOrder.CreatedOn
+            })
             .ToList();
 
         if (repairOrders.Count == 0)
@@ -56,10 +74,103 @@ internal static class Program
         foreach (var repairOrder in repairOrders)
         {
             Console.WriteLine(
-                $"Client: {repairOrder.Device.Customer.Name} | " + 
-                $"Device: {repairOrder.Device.Brand} {repairOrder.Device.Model} | " + 
+                $"Client: {repairOrder.ClientName} | " + 
+                $"Device: {repairOrder.DeviceBrand} {repairOrder.DeviceModel} | " + 
                 $"Problem: {repairOrder.ReportedProblem} | " + 
                 $"Date of adoption: {repairOrder.CreatedOn:dd.MM.yyyy}");
+        }
+    }
+    
+    static void ActivitiesAndTotalPrice(TechServiceDbContext ctx)
+    {
+        var repairOrders = ctx.RepairOrders
+            .OrderBy(repairOrder => repairOrder.CreatedOn)
+            .Select(repairOrder => new
+            {
+                repairOrder.Id,
+                ClientName = repairOrder.Device.Customer.Name,
+                DeviceBrand = repairOrder.Device.Brand,
+                DeviceModel = repairOrder.Device.Model,
+                repairOrder.ReportedProblem,
+                repairOrder.CreatedOn,
+                Activities = repairOrder.RepairTasks
+                    .Select(task => new
+                    {
+                        task.Description,
+                        task.Price
+                    })
+                    .ToList()
+            })
+            .ToList();
+
+        if (repairOrders.Count == 0)
+        {
+            Console.WriteLine("There are no repair requests.");
+            return;
+        }
+
+        foreach (var repairOrder in repairOrders)
+        {
+            Console.WriteLine(
+                $"Request #{repairOrder.Id} | Client: {repairOrder.ClientName} | " +
+                $"Device: {repairOrder.DeviceBrand} {repairOrder.DeviceModel} | " +
+                $"Problem: {repairOrder.ReportedProblem} | " +
+                $"Date: {repairOrder.CreatedOn:dd.MM.yyyy}");
+
+            foreach (var activity in repairOrder.Activities)
+            {
+                Console.WriteLine($"  - {activity.Description}: {activity.Price:F2}");
+            }
+
+            var totalPrice = repairOrder.Activities.Sum(activity => activity.Price);
+            Console.WriteLine($"Total price: {totalPrice:F2}");
+        }
+    }
+
+    static void RepairStoryForLenovoThinkPadT480(TechServiceDbContext ctx)
+    {
+        var repairOrders = ctx.RepairOrders
+            .Where(repairOrder => repairOrder.Device.SerialNumber == "LT480-001")
+            .OrderBy(repairOrder => repairOrder.CreatedOn)
+            .Select(repairOrder => new
+            {
+                repairOrder.Id,
+                DeviceBrand = repairOrder.Device.Brand,
+                DeviceModel = repairOrder.Device.Model,
+                repairOrder.ReportedProblem,
+                repairOrder.CreatedOn,
+                repairOrder.IsCompleted,
+                Activities = repairOrder.RepairTasks
+                    .Select(task => new
+                    {
+                        task.Description,
+                        task.Price
+                    })
+                    .ToList()
+            })
+            .ToList();
+
+        if (repairOrders.Count == 0)
+        {
+            Console.WriteLine("No repairs found for serial number LT480-001.");
+            return;
+        }
+
+        Console.WriteLine("Repair history for Lenovo ThinkPad T480 (LT480-001):");
+        foreach (var repairOrder in repairOrders)
+        {
+            Console.WriteLine(
+                $"Order #{repairOrder.Id} | {repairOrder.CreatedOn:dd.MM.yyyy} | " +
+                $"{(repairOrder.IsCompleted ? "Completed" : "In progress")}");
+            Console.WriteLine($"Problem: {repairOrder.ReportedProblem}");
+
+            foreach (var activity in repairOrder.Activities)
+            {
+                Console.WriteLine($"  - {activity.Description}: {activity.Price:F2} lv.");
+            }
+
+            var totalPrice = repairOrder.Activities.Sum(activity => activity.Price);
+            Console.WriteLine($"Total: {totalPrice:F2} lv.");   
         }
     }
 }
