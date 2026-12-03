@@ -1,9 +1,12 @@
-﻿namespace TechService;
+﻿using TechService.Data;
+using Microsoft.EntityFrameworkCore;
 
-class Program
+namespace TechService;
+
+internal class Program
 {
-    static void Main(string[] args)
+    private static void Main()
     {
-        Console.WriteLine("Hello, World!");
+        
     }
 }
