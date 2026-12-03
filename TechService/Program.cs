@@ -6,8 +6,10 @@ namespace TechService;
 
 internal static class Program
 {
-    private static async Task Main()
+    static void Main(string[] args)
     {
-        
+        using var ctx = new TechServiceDbContext();
+        ctx.Database.Migrate();
+        DatabaseSeeder.Seed(ctx);
     }
 }
