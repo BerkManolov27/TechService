@@ -10,7 +10,7 @@ public class RepairTask
     public int RepairOrderId { get; set; }
 
     [Required]
-    [MaxLength(100)]
+    [MaxLength(500)]
     public string Description { get; set; } = string.Empty;
 
     [Column(TypeName = "decimal(10,2)")]

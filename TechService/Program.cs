@@ -17,10 +17,10 @@ internal static class Program
     static void EveryClientAndDevice(TechServiceDbContext ctx)
     {
         var customers = ctx.Customers
-            .OrderBy(customer => customer.Name)
+            .OrderBy(customer => customer.FullName)
             .Select(customer => new
             {
-                customer.Name,
+                customer.FullName,
                 customer.Phone,
                 Devices = customer.Devices
                     .Select(device => new
@@ -35,7 +35,7 @@ internal static class Program
 
         foreach (var customer in customers)
         {
-            Console.WriteLine($"Customer Name: {customer.Name} | Customer Phone: {customer.Phone}");
+            Console.WriteLine($"Customer Name: {customer.FullName} | Customer Phone: {customer.Phone}");
 
             if (customer.Devices.Count == 0)
             {
@@ -57,7 +57,7 @@ internal static class Program
             .OrderBy(repairOrder => repairOrder.CreatedOn)
             .Select(repairOrder => new
             {
-                ClientName = repairOrder.Device.Customer.Name,
+                ClientName = repairOrder.Device.Customer.FullName,
                 DeviceBrand = repairOrder.Device.Brand,
                 DeviceModel = repairOrder.Device.Model,
                 repairOrder.ReportedProblem,
@@ -88,7 +88,7 @@ internal static class Program
             .Select(repairOrder => new
             {
                 repairOrder.Id,
-                ClientName = repairOrder.Device.Customer.Name,
+                ClientName = repairOrder.Device.Customer.FullName,
                 DeviceBrand = repairOrder.Device.Brand,
                 DeviceModel = repairOrder.Device.Model,
                 repairOrder.ReportedProblem,
