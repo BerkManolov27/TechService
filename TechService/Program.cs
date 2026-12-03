@@ -1,11 +1,12 @@
-﻿using TechService.Data;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
+using TechService.Data;
+using TechService.Models;
 
 namespace TechService;
 
-internal class Program
+internal static class Program
 {
-    private static void Main()
+    private static async Task Main()
     {
         
     }
